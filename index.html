@@ -1,5 +1,10 @@
 <!doctype html>
 <html lang="en"><head>
+<!-- Google Tag Manager -->
+<script>window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});</script>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PTCVKC26"></script>
+<!-- End Google Tag Manager -->
+
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Sensor Assurance: concise technical briefs on verification, safety, reliability and compliance for intelligent sensing and Physical AI.">
 <title>Sensor Assurance | Assurance Briefs</title>
@@ -629,6 +634,8 @@ empty.hidden=shown!==0;
  function report(eventName,props){
   if(location.hostname==="localhost"||location.hostname.endsWith(".github.io"))return;
   if(typeof window.va==="function")window.va("event",{name:eventName,data:props});
+  const names={"Brief Qualified View":"brief_qualified_view","Brief Slide View":"brief_slide_view","Brief Source Click":"brief_source_click","Brief Slides PDF Generated":"brief_slides_pdf_generated"};
+  if(names[eventName])window.dataLayer.push({event:names[eventName],brief_id:props.brief, ...(props.slide?{slide_number:props.slide}:{})});
  }
  const qualified=new WeakSet();
  const timers=new WeakMap();
