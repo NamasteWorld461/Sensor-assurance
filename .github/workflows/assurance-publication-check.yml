@@ -1,0 +1,43 @@
+name: Assurance publication check
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4,5,14,15 * * 1'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify weekly brief on production
+        run: |
+          python3 - <<'PY'
+          import datetime, json, re, time, urllib.request, os
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          local = Path('index.html').read_text()
+          graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', local, re.S)[1])['@graph']
+          latest = max((p for p in graph if p.get('@type') == 'BlogPosting'), key=lambda p:p['datePublished'])
+          today = datetime.datetime.now(ZoneInfo('America/Los_Angeles')).date()
+          if os.environ.get('GITHUB_EVENT_NAME') == 'schedule':
+              sunday = today - datetime.timedelta(days=(today.weekday()+1)%7)
+              if datetime.date.fromisoformat(latest['datePublished']) < sunday:
+                  raise SystemExit('Weekly brief missing in repository')
+          for attempt in range(12):
+              try:
+                  req = urllib.request.Request('https://www.sensorassurancehub.com/?publication_check='+str(int(time.time())), headers={'User-Agent':'SensorAssurancePublicationCheck/1.0','Cache-Control':'no-cache'})
+                  with urllib.request.urlopen(req, timeout=20) as response:
+                      live = response.read().decode()
+                  if latest['headline'] in live and latest['datePublished'] in live and latest['isBasedOn'] in live:
+                      print('Verified:', latest['headline'], latest['datePublished'])
+                      break
+              except Exception as e:
+                  print(type(e).__name__, str(e))
+              time.sleep(30)
+          else:
+              raise SystemExit('Latest brief not verified on production site')
+          PY
